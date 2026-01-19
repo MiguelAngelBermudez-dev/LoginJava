@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Java System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container center-box">
+        <div class="glass-card">
+            <h2 class="text-center">Crear Cuenta</h2>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="nombre">Nombre</label>
+                    <input type="text" id="nombre" required>
+                </div>
+                <div class="form-group">
+                    <label for="apellidos">Apellidos</label>
+                    <input type="text" id="apellidos" required>
+                </div>
+                <div class="form-group">
+                    <label for="direccion">Dirección</label>
+                    <input type="text" id="direccion">
+                </div>
+                <div class="form-group">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%">Registrarse</button>
+                <div class="text-center mt-4">
+                    <a href="login.html" style="font-size: 0.9rem;">¿Ya tienes cuenta? Inicia sesión</a>
+                </div>
+                <div id="msg" style="margin-top: 1rem; text-align: center; display: none;"></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                nombre: document.getElementById('nombre').value,
+                apellidos: document.getElementById('apellidos').value,
+                direccion: document.getElementById('direccion').value,
+                rol: 'USER', // Default
+                password: document.getElementById('password').value
+            };
+
+            const msgDiv = document.getElementById('msg');
+            msgDiv.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await res.json();
+
+                msgDiv.style.display = 'block';
+                if (res.ok || res.status === 201) {
+                    msgDiv.style.color = '#4ade80';
+                    msgDiv.textContent = 'Registro exitoso. Redirigiendo...';
+                    setTimeout(() => window.location.href = 'login.html', 1500);
+                } else {
+                    msgDiv.style.color = '#ef4444';
+                    msgDiv.textContent = data.message || 'Error en registro';
+                }
+            } catch (err) {
+                msgDiv.style.display = 'block';
+                msgDiv.style.color = '#ef4444';
+                msgDiv.textContent = 'Error de conexión';
+            }
+        });
+    </script>
+</body>
+
+</html>

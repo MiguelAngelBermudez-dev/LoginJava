@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Java System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <nav style="background: var(--card-bg); border-bottom: var(--glass-border); padding: 1rem;">
+        <div class="container flex justify-between">
+            <h3>Login Java System</h3>
+            <div>
+                <span id="userNameDisplay" style="margin-right: 1rem; color: var(--text-muted);"></span>
+                <button onclick="logout()" class="btn btn-secondary"
+                    style="padding: 0.5rem 1rem; font-size: 0.9rem;">Salir</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container" style="margin-top: 2rem;">
+        <!-- Header & Toolbar -->
+        <div class="glass-card" style="margin-bottom: 2rem;">
+            <div class="flex justify-between">
+                <h2>Gestión de Usuarios</h2>
+                <div class="flex">
+                    <button onclick="showCreateForm()" class="btn btn-primary">+ Nuevo Usuario</button>
+                    <button onclick="loadUsers()" class="btn btn-secondary">↻ Actualizar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Usuarios -->
+        <div class="glass-card">
+            <div class="table-container">
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Apellidos</th>
+                            <th>Dirección</th>
+                            <th>Rol</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Form -->
+    <div id="modalOverlay" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="formTitle"
+                style="margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 1rem;">
+                Nuevo Usuario</h3>
+            <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Nombre</label>
+                        <input type="text" id="nombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Apellidos</label>
+                        <input type="text" id="apellidos" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <input type="text" id="direccion">
+                </div>
+                <div class="form-group">
+                    <label>Rol</label>
+                    <select id="rol">
+                        <option value="USER">USER</option>
+                        <option value="ADMIN">ADMIN</option>
+                    </select>
+                </div>
+                <div class="form-group" id="passGroup">
+                    <label>Contraseña</label>
+                    <input type="password" id="password" required>
+                </div>
+
+                <div class="flex" style="margin-top: 2rem;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1">Guardar</button>
+                    <button type="button" onclick="hideForm()" class="btn btn-secondary">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Check Auth
+        const currentUser = JSON.parse(localStorage.getItem('user'));
+        if (!currentUser) window.location.href = 'login.html';
+        document.getElementById('userNameDisplay').textContent = currentUser.nombre + ' (' + currentUser.rol + ')';
+
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/users');
+                const text = await res.text();
+                let users;
+                try {
+                    users = JSON.parse(text);
+                } catch (e) {
+                    console.error("Failed to parse JSON:", text);
+                    return;
+                }
+
+                const tbody = document.querySelector('#usersTable tbody');
+                tbody.innerHTML = '';
+
+                users.forEach(u => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${u.id}</td>
+                        <td>${u.nombre}</td>
+                        <td>${u.apellidos}</td>
+                        <td>${u.direccion || ''}</td>
+                        <td><span style="background: rgba(99, 102, 241, 0.2); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem;">${u.rol}</span></td>
+                        <td>
+                            <button onclick='editUser(${JSON.stringify(u)})' class="btn btn-secondary btn-sm" style="color: #60a5fa; margin-right: 0.5rem;">Editar</button>
+                            <button onclick='deleteUser(${u.id})' class="btn btn-secondary btn-sm" style="color: #ef4444;">Eliminar</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error('Error loading users', err);
+            }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm('¿Seguro que deseas eliminar este usuario?')) return;
+            await fetch('/api/users/' + id, { method: 'DELETE' });
+            loadUsers();
+        }
+
+        function showCreateForm() {
+            resetForm();
+            openModal();
+        }
+
+        function openModal() {
+            const el = document.getElementById('modalOverlay');
+            el.classList.add('active');
+        }
+
+        function hideForm() {
+            const el = document.getElementById('modalOverlay');
+            el.classList.remove('active');
+        }
+
+        function editUser(user) {
+            openModal();
+            document.getElementById('formTitle').textContent = 'Editar Usuario ' + user.id;
+            document.getElementById('userId').value = user.id;
+            document.getElementById('nombre').value = user.nombre;
+            document.getElementById('apellidos').value = user.apellidos;
+            document.getElementById('direccion').value = user.direccion || '';
+            document.getElementById('rol').value = user.rol;
+
+            // Password hidden on edit
+            document.getElementById('passGroup').style.display = 'none';
+            document.getElementById('password').removeAttribute('required');
+        }
+
+        function resetForm() {
+            document.getElementById('formTitle').textContent = 'Nuevo Usuario';
+            document.getElementById('userForm').reset();
+            document.getElementById('userId').value = '';
+            document.getElementById('passGroup').style.display = 'block';
+            document.getElementById('password').setAttribute('required', 'true');
+        }
+
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('userId').value;
+
+            const data = {
+                nombre: document.getElementById('nombre').value,
+                apellidos: document.getElementById('apellidos').value,
+                direccion: document.getElementById('direccion').value,
+                rol: document.getElementById('rol').value
+            };
+
+            let method = 'POST';
+            if (id) {
+                method = 'PUT';
+                // important: pass ID string or int based on what server expects (server expects ID in JSON or derived from path, but here simplified)
+                data.id = id;
+            } else {
+                data.password = document.getElementById('password').value;
+            }
+
+            try {
+                const res = await fetch('/api/users', {
+                    method: method,
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    resetForm();
+                    hideForm();
+                    loadUsers();
+                } else {
+                    alert('Error al guardar');
+                }
+            } catch (err) {
+                alert('Error de conexión');
+            }
+        });
+
+        // Close modal on click outside
+        document.getElementById('modalOverlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('modalOverlay')) {
+                hideForm();
+            }
+        });
+
+        // Init
+        loadUsers();
+    </script>
+</body>
+
+</html>

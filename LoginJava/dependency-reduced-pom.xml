@@ -1,0 +1,77 @@
+<?xml v    private static final String URL = "jdbc:mariadb://localhost:3306/test";
+
+    private static final String DB_NAME = "login_java_db";
+    private static final String BASE_URL = "jdbc:mariadb://localhost:3306/";
+    private static final String USER = "login_user";
+    private static final String PASS = "login123";
+
+    public static Connection getConnection() throws SQLException {
+        try {
+            return DriverManager.getConnection(BASE_URL + DB_NAME, USER, PASS);
+        } catch (SQLException e) {
+            throw new SQLException("Could not connect to database '" + DB_NAME + "'. Ensure it exists.", e);
+        }
+    }
+
+    public static void initializeDatabase() {
+        try (Connection conn = DriverManager.getConnection(BASE_URL, USER, PASS);
+                Statement stmt = conn.createStatement()) {
+
+            stmt.executeUpdate("CREATE DATABASE IF NOT EXISTS " + DB_NAME);
+
+            try (Connection dbConn = DriverManager.getConnection(BASE_URL + DB_NAME, USER, PASS);
+                    Statement dbStmt = dbConn.createStatement()) {
+
+                String sql = "CREATE TABLE IF NOT EXISTS users (" +
+                        "id INT AUTO_INCREMENT PRIMARY KEY, " +
+                        "nombre VARCHAR(100) NOT NULL, " +
+                        "apellidos VARCHAR(100) NOT NULL, " +
+                        "direccion VARCHAR(255), " +
+                        "rol VARCHAR(50) DEFAULT 'USER', " +
+                        "fecha_registro DATETIME DEFAULT CURRENT_TIMESTAMP, " +
+                        "password VARCHAR(255) NOT NULL" +
+                        ")";
+                dbStmt.executeUpdate(sql);
+                System.out.println("Database and Table 'users' initialized successfully.");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            System.err.println("Database initialization failed: " + e.getMessage());
+        }
+    }
+ersion="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId>
+  <artifactId>LoginJava</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <configuration>
+              <transformers>
+                <transformer>
+                  <mainClass>org.example.Main</mainClass>
+                </transformer>
+              </transformers>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+  <properties>
+    <maven.compiler.target>21</maven.compiler.target>
+    <maven.compiler.source>21</maven.compiler.source>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+</project>
